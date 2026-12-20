@@ -149,18 +149,39 @@ class CaptureService : Service() {
         )
     }
 
-    private fun saveResult(text: String) {
-        val time = SimpleDateFormat(
-            "yyyy-MM-dd HH:mm:ss",
-            Locale.US
-        ).format(Date())
+    
+private fun saveResult(text: String) {
+    val pattern = Regex(
+        """\d+(?:[.,]\d+)?\s*[xх]""",
+        RegexOption.IGNORE_CASE
+    )
 
-        val clean = text.replace("\n", " ")
-            .replace(",", " ")
+    val first = pattern.find(text)?.value
+        ?.replace(" ", "")
+        ?.replace("х", "x")
+        ?.replace("Х", "x")
+        ?: return
 
-        File(filesDir, "ocr_history.csv")
-            .appendText("\"$time\",\"$clean\"\n")
+    val time = SimpleDateFormat(
+        "yyyy-MM-dd HH:mm:ss",
+        Locale.US
+    ).format(Date())
+
+    val prefs = getSharedPreferences("aviator_ocr", MODE_PRIVATE)
+    val previous = prefs.getString("last_result", "")
+
+    if (first == previous) return
+
+    prefs.edit().putString("last_result", first).apply()
+
+    val file = File(filesDir, "ocr_history.csv")
+    if (!file.exists()) {
+        file.writeText("\"Sana-vaqt\",\"Koeffitsiyent\"\n")
     }
+
+    file.appendText("\"$time\",\"$first\"\n")
+}
+
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {

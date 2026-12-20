@@ -152,34 +152,31 @@ class CaptureService : Service() {
     
 private fun saveResult(text: String) {
     val pattern = Regex(
-        """\d+(?:[.,]\d+)?\s*[xх]""",
+        """(\d+(?:[.,]\d+)?)\s*[xхХ]""",
         RegexOption.IGNORE_CASE
     )
 
-    val first = pattern.find(text)?.value
-        ?.replace(" ", "")
-        ?.replace("х", "x")
-        ?.replace("Х", "x")
-        ?: return
+    val results = pattern.findAll(text)
+        .map { it.groupValues[1].replace(",", ".") + "x" }
+        .distinct()
+        .toList()
+
+    if (results.isEmpty()) return
 
     val time = SimpleDateFormat(
         "yyyy-MM-dd HH:mm:ss",
         Locale.US
     ).format(Date())
 
-    val prefs = getSharedPreferences("aviator_ocr", MODE_PRIVATE)
-    val previous = prefs.getString("last_result", "")
-
-    if (first == previous) return
-
-    prefs.edit().putString("last_result", first).apply()
-
     val file = File(filesDir, "ocr_history.csv")
+
     if (!file.exists()) {
         file.writeText("\"Sana-vaqt\",\"Koeffitsiyent\"\n")
     }
 
-    file.appendText("\"$time\",\"$first\"\n")
+    results.forEach { result ->
+        file.appendText("\"$time\",\"$result\"\n")
+    }
 }
 
 
